@@ -1,0 +1,319 @@
+/* ==========================================================================
+   Monigle theme for the Contrast Grid sidebar
+
+   Everything is scoped to .es-web-tool__sidebar so the grid itself is
+   untouched. The grid displays the user's palette, and recolouring it
+   would misrepresent the thing being tested.
+
+   Palette sampled from monigle.com:
+     ink     #241F20   body copy, headings, outlines
+     cream   #F5EFE6   sidebar field
+     orange  #F45600   primary fill
+     rust    #AB3505   small text in a warm tone
+     mint    #51E8B7   accents and focus
+
+   Accessibility note: cream on #F45600 is 2.97:1 and fails WCAG AA even
+   for large text, so the brand orange is never used behind small type.
+   Orange fills carry ink text (4.78:1, AA) and warm small text uses the
+   rust (5.67:1 on cream, AA).
+   ========================================================================== */
+
+.es-web-tool__sidebar {
+  --mg-ink: #241F20;
+  --mg-cream: #F5EFE6;
+  --mg-orange: #F45600;
+  --mg-rust: #AB3505;
+  --mg-mint: #51E8B7;
+  --mg-white: #FFFFFF;
+
+  /* Museo Sans first so it is picked up wherever it is licensed and
+     installed; Nunito Sans is the free stand-in everywhere else. */
+  --mg-font: "Museo Sans", "Nunito Sans", "Lato", sans-serif;
+
+  background: var(--mg-cream);
+  color: var(--mg-ink);
+  font-family: var(--mg-font);
+  flex: 0 0 348px;
+}
+
+.es-web-tool__sidebar ::selection {
+  background: var(--mg-mint);
+  color: var(--mg-ink);
+}
+
+/* --- Heading ------------------------------------------------------------ */
+
+.es-web-tool__sidebar .es-web-tool__title {
+  display: block;
+  font-family: var(--mg-font);
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--mg-ink);
+  padding: 30px 26px 0;
+}
+
+.es-web-tool__sidebar .es-web-tool__title-text {
+  border-left: none;
+  padding-left: 0;
+  top: 0;
+}
+
+/* Short mint rule, echoing the accent bar on monigle.com */
+.es-web-tool__sidebar .es-web-tool__title::after {
+  content: "";
+  display: block;
+  width: 46px;
+  height: 5px;
+  margin-top: 14px;
+  background: var(--mg-mint);
+}
+
+/* --- Body copy ---------------------------------------------------------- */
+
+.es-web-tool__sidebar .es-color-form__copy {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--mg-ink);
+  margin: 0 0 14px;
+}
+
+.es-web-tool__sidebar .es-color-form__copy a,
+.es-web-tool__sidebar .es-color-form__show-background-colors,
+.es-web-tool__sidebar .es-color-form__hide-background-colors {
+  color: var(--mg-rust);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 2px;
+}
+
+.es-web-tool__sidebar .es-color-form__copy a:hover,
+.es-web-tool__sidebar .es-color-form__show-background-colors:hover,
+.es-web-tool__sidebar .es-color-form__hide-background-colors:hover {
+  color: var(--mg-ink);
+  background: var(--mg-mint);
+}
+
+/* --- Field labels ------------------------------------------------------- */
+/* Mirrors the uppercase, heavy, pill-button lettering on monigle.com. */
+
+.es-web-tool__sidebar .es-color-form__label {
+  font-family: var(--mg-font);
+  font-size: 12px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--mg-ink);
+  margin-bottom: 10px;
+}
+
+/* --- Textareas ---------------------------------------------------------- */
+/* Pills suit buttons, not multiline input, so these keep a modest radius. */
+
+.es-web-tool__sidebar .es-color-form__textarea {
+  background: var(--mg-white);
+  border: 2px solid var(--mg-ink);
+  border-radius: 10px;
+  font-family: "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--mg-ink);
+  padding: 12px;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.es-web-tool__sidebar .es-color-form__textarea:focus {
+  outline: none;
+  border-color: var(--mg-orange);
+  box-shadow: 0 0 0 4px rgba(81, 232, 183, 0.55);
+}
+
+.es-web-tool__sidebar .es-color-form__textarea::placeholder {
+  color: #6F6869;
+}
+
+/* --- Segmented controls (Tile Size, Show) ------------------------------- */
+
+.es-web-tool__sidebar .es-color-form__radio-button-group {
+  display: flex;
+  align-items: stretch;
+  border: 3px solid var(--mg-ink);
+  border-radius: 32px;
+  overflow: hidden;
+  background: var(--mg-white);
+  margin-bottom: 8px;
+}
+
+.es-web-tool__sidebar .es-color-form__radio-button {
+  flex: 1 1 0;
+  width: auto;
+  margin-bottom: 0;
+  display: flex;
+}
+
+.es-web-tool__sidebar .es-color-form__radio-button-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  background: transparent;
+  border-right: 2px solid var(--mg-ink);
+  border-radius: 0;
+  color: var(--mg-ink);
+  font-family: var(--mg-font);
+  font-size: 11px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 9px 4px;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.es-web-tool__sidebar .es-color-form__radio-button:last-child .es-color-form__radio-button-text {
+  border-right: 0;
+  border-radius: 0;
+}
+
+.es-web-tool__sidebar .es-color-form__radio-button:first-child .es-color-form__radio-button-text {
+  border-radius: 0;
+}
+
+.es-web-tool__sidebar .es-color-form__radio-button-text:hover {
+  background: var(--mg-mint);
+}
+
+.es-web-tool__sidebar .es-color-form__radio-button-input:checked + .es-color-form__radio-button-text {
+  background: var(--mg-ink);
+  box-shadow: none;
+  color: var(--mg-cream);
+}
+
+.es-web-tool__sidebar .es-color-form__radio-button-subtext {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  opacity: 0.75;
+  margin-top: 1px;
+}
+
+.es-web-tool__sidebar .es-color-form__radio-button-input:focus-visible + .es-color-form__radio-button-text {
+  outline: 3px solid var(--mg-orange);
+  outline-offset: -3px;
+}
+
+/* --- Buttons ------------------------------------------------------------ */
+/* Pill, 3px rule, uppercase 900 — the monigle.com button. */
+
+.es-web-tool__sidebar .es-button,
+.es-web-tool__sidebar .escg-addons__button {
+  font-family: var(--mg-font);
+  font-size: 13px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border-radius: 32px;
+  border: 3px solid var(--mg-ink);
+  background: transparent;
+  color: var(--mg-ink);
+  padding: 11px 22px;
+  max-height: none;
+  width: 100%;
+  justify-content: center;
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.es-web-tool__sidebar .es-button:hover,
+.es-web-tool__sidebar .escg-addons__button:hover {
+  background: var(--mg-ink);
+  color: var(--mg-cream);
+}
+
+.es-web-tool__sidebar .es-button svg,
+.es-web-tool__sidebar .escg-addons__button svg {
+  fill: currentColor;
+}
+
+/* Primary action: brand orange with ink text, the pairing that passes AA. */
+.es-web-tool__sidebar #escg-addons__import-csv {
+  background: var(--mg-orange);
+  border-color: var(--mg-orange);
+  color: var(--mg-ink);
+}
+
+.es-web-tool__sidebar #escg-addons__import-csv:hover {
+  background: var(--mg-ink);
+  border-color: var(--mg-ink);
+  color: var(--mg-cream);
+}
+
+.es-web-tool__sidebar .es-button:focus-visible,
+.es-web-tool__sidebar .escg-addons__button:focus-visible {
+  outline: 3px solid var(--mg-ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 7px rgba(81, 232, 183, 0.6);
+}
+
+.es-web-tool__sidebar .es-web-tool__sidebar-ctas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 26px;
+}
+
+.es-web-tool__sidebar .es-web-tool__external-link--twitter {
+  margin-left: 0;
+}
+
+/* --- Add-on status line ------------------------------------------------- */
+
+.es-web-tool__sidebar .escg-addons {
+  margin-bottom: 0;
+}
+
+.es-web-tool__sidebar .escg-addons__button {
+  margin-bottom: 10px;
+}
+
+.es-web-tool__sidebar .escg-addons__status {
+  font-family: var(--mg-font);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--mg-ink);
+}
+
+.es-web-tool__sidebar .escg-addons__status--error {
+  color: var(--mg-rust);
+  font-weight: 900;
+}
+
+/* --- Footer ------------------------------------------------------------- */
+
+.es-web-tool__sidebar .es-web-tool__external-link {
+  color: var(--mg-rust);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.es-web-tool__sidebar .es-web-tool__external-link-logo {
+  fill: var(--mg-rust);
+}
+
+.es-web-tool__sidebar .es-web-tool__legal {
+  font-size: 12px;
+  color: var(--mg-ink);
+  opacity: 0.7;
+}
+
+/* --- Form padding ------------------------------------------------------- */
+
+.es-web-tool__sidebar .es-color-form__content {
+  padding: 0 26px;
+}
+
+.es-web-tool__sidebar .es-color-form__field-wrapper {
+  margin-bottom: 22px;
+}
