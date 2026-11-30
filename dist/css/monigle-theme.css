@@ -144,6 +144,9 @@
   overflow: hidden;
   background: var(--mg-white);
   margin-bottom: 8px;
+  /* The checkbox variant ships with padding-bottom, which would show as a
+     dead strip inside the pill. */
+  padding: 0;
 }
 
 .es-web-tool__sidebar .es-color-form__radio-button {
@@ -189,6 +192,9 @@
   background: var(--mg-ink);
   box-shadow: none;
   color: var(--mg-cream);
+  /* An ink divider vanishes between two selected segments, which is the
+     default state of the Show group, so selected segments divide in cream. */
+  border-right-color: rgba(245, 239, 230, 0.35);
 }
 
 .es-web-tool__sidebar .es-color-form__radio-button-subtext {
