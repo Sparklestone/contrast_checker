@@ -25,3 +25,10 @@
   color: #B00000;
   font-weight: 700;
 }
+
+/* The title no longer sits beside the EightShapes mark, so the divider
+   rule and its indent would hang off the left edge on their own. */
+.es-web-tool__title-text {
+  border-left: none;
+  padding-left: 0;
+}
