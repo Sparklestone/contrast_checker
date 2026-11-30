@@ -1,0 +1,27 @@
+/* Contrast Grid add-ons: CSV import + SVG export */
+
+.escg-addons {
+  display: block;
+  margin-bottom: 16px;
+}
+
+.escg-addons__button {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.escg-addons__status {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #555555;
+  min-height: 1em;
+}
+
+.escg-addons__status--error {
+  color: #B00000;
+  font-weight: 700;
+}
