@@ -272,21 +272,188 @@
       if (name) nameCounts[name] = (nameCounts[name] || 0) + 1;
     });
 
-    var lines = entries.map(function (e) {
+    var distinctGroups = [];
+    entries.forEach(function (e) {
+      if (e.group && distinctGroups.indexOf(e.group) === -1) {
+        distinctGroups.push(e.group);
+      }
+    });
+    // One group is not a grouping, so headers only earn their place at two.
+    var useGroupHeaders = distinctGroups.length > 1;
+
+    var lines = [],
+      lastGroup = false;
+
+    entries.forEach(function (e) {
+      if (useGroupHeaders && e.group !== lastGroup) {
+        if (lines.length) lines.push("");
+        lines.push(GROUP_PREFIX + " " + (e.group || "Ungrouped"));
+        lastGroup = e.group;
+      }
       var label = e.name;
-      // Disambiguate repeated names using the group column, if there is one.
-      if (label && nameCounts[label] > 1 && e.group) {
+      // Without headers to separate them, a repeated name needs its group
+      // to stay distinguishable.
+      if (!useGroupHeaders && label && nameCounts[label] > 1 && e.group) {
         label = e.group + " " + label;
       }
-      return label ? e.hex + ", " + label : e.hex;
+      lines.push(label ? e.hex + ", " + label : e.hex);
     });
 
     return {
       lines: lines,
-      count: lines.length,
+      count: entries.length,
       skipped: skipped,
       duplicates: duplicates,
+      groups: useGroupHeaders ? distinctGroups.length : 0,
     };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Groups                                                             */
+  /* ------------------------------------------------------------------ */
+
+  // Groups live in the textarea as "## Name" lines. The app's own parser is
+  // anchored with ^ and needs a line to start with hex characters, so a
+  // "##"-prefixed line is invisible to it. That keeps grouping inside the
+  // field the persistent URL already serialises, so it survives a reload and
+  // a shared link, and stays hand-editable.
+  var GROUP_PREFIX = "##";
+  var GROUP_LINE_RE = /^#{2,}\s*(.+?)\s*$/;
+  var COLOR_LINE_RE = /^(#?[A-Fa-f0-9]{6}|#?[A-Fa-f0-9]{3})\s*(?:,|$)/;
+
+  function parseGroupMap(text) {
+    var map = Object.create(null),
+      current = null,
+      hasGroups = false;
+
+    String(text || "")
+      .split("\n")
+      .forEach(function (line) {
+        var t = line.trim();
+        if (!t) return;
+        var g = GROUP_LINE_RE.exec(t);
+        if (g) {
+          current = g[1];
+          hasGroups = true;
+          return;
+        }
+        var c = COLOR_LINE_RE.exec(t);
+        if (c) {
+          var h = normalizeHex(c[1]);
+          if (h) map[h] = current;
+        }
+      });
+
+    return { map: map, hasGroups: hasGroups };
+  }
+
+  function currentGroupMaps() {
+    var fgEl = document.getElementById("es-color-form__foreground-colors"),
+      bgEl = document.getElementById("es-color-form__background-colors"),
+      fg = parseGroupMap(fgEl ? fgEl.value : ""),
+      bg = parseGroupMap(bgEl ? bgEl.value : "");
+
+    // The grid reuses the foreground set for rows when no background colors
+    // are given, so the grouping has to fall back the same way.
+    if (!Object.keys(bg.map).length) bg = fg;
+    return { fg: fg, bg: bg };
+  }
+
+  function groupOf(map, el) {
+    if (!el) return null;
+    var h = normalizeHex(el.getAttribute("data-hex"));
+    return (h && map[h]) || null;
+  }
+
+  function gridColumnCells() {
+    return [].slice.call(
+      document.querySelectorAll(
+        ".es-contrast-grid__foreground-key .es-contrast-grid__foreground-key-cell"
+      )
+    );
+  }
+
+  function gridRows() {
+    return [].slice
+      .call(
+        document.querySelectorAll(
+          ".es-contrast-grid__content .es-contrast-grid__content-row"
+        )
+      )
+      .filter(function (tr) {
+        return tr.id !== "es-contrast-grid__content-row-template";
+      });
+  }
+
+  // Boundaries come from the order currently on screen, not from the import
+  // order, so dragging a row or column into another group re-derives the
+  // separators instead of leaving them stranded.
+  function boundaryFlags(groups) {
+    return groups.map(function (g, i) {
+      return i > 0 && g !== groups[i - 1];
+    });
+  }
+
+  function decorateGroups() {
+    var table = document.querySelector(".es-contrast-grid__table");
+    if (!table) return;
+
+    [].forEach.call(
+      table.querySelectorAll(".escg-group-col-start, .escg-group-row-start"),
+      function (el) {
+        el.classList.remove("escg-group-col-start", "escg-group-row-start");
+      }
+    );
+    [].forEach.call(table.querySelectorAll(".escg-group-label"), function (el) {
+      el.parentNode.removeChild(el);
+    });
+
+    var maps = currentGroupMaps();
+    if (!maps.fg.hasGroups && !maps.bg.hasGroups) return;
+
+    var colCells = gridColumnCells(),
+      rows = gridRows();
+
+    var colGroups = colCells.map(function (th) {
+      return groupOf(maps.fg.map, th.querySelector(".es-contrast-grid__key-swatch"));
+    });
+    var rowGroups = rows.map(function (tr) {
+      return groupOf(
+        maps.bg.map,
+        tr.querySelector(
+          ".es-contrast-grid__background-key-cell .es-contrast-grid__key-swatch"
+        )
+      );
+    });
+
+    boundaryFlags(colGroups).forEach(function (isStart, i) {
+      if (!isStart) return;
+      if (colCells[i]) colCells[i].classList.add("escg-group-col-start");
+      rows.forEach(function (tr) {
+        var tds = tr.querySelectorAll(".es-contrast-grid__content-cell");
+        if (tds[i]) tds[i].classList.add("escg-group-col-start");
+      });
+    });
+
+    var rowStarts = boundaryFlags(rowGroups);
+    rowGroups.forEach(function (g, i) {
+      if (rowStarts[i]) {
+        [].forEach.call(rows[i].querySelectorAll("th, td"), function (c) {
+          c.classList.add("escg-group-row-start");
+        });
+      }
+      if (g && (i === 0 || g !== rowGroups[i - 1])) {
+        var label = rows[i].querySelector(
+          ".es-contrast-grid__background-key-cell .es-contrast-grid__key-swatch-label"
+        );
+        if (label) {
+          var el = document.createElement("div");
+          el.className = "escg-group-label";
+          el.textContent = g;
+          label.insertBefore(el, label.firstChild);
+        }
+      }
+    });
   }
 
   /* ------------------------------------------------------------------ */
@@ -301,6 +468,8 @@
     gap: 2,
     font: "'Helvetica Neue', Helvetica, Arial, sans-serif",
   };
+
+  var GROUP_RULE = "#241F20";
 
   var PILL_STYLES = {
     AAA: { bg: "#CCCCCC", fg: "#000000" },
@@ -317,7 +486,8 @@
 
   function readGrid() {
     var columns = [],
-      rows = [];
+      rows = [],
+      maps = currentGroupMaps();
 
     document
       .querySelectorAll(
@@ -337,6 +507,7 @@
           hex: normalizeHex(hex) || "#000000",
           label: labelEl ? labelEl.textContent.trim() : "",
           hexLabel: hexEl ? hexEl.textContent.trim() : "",
+          group: groupOf(maps.fg.map, swatch),
         });
       });
 
@@ -393,6 +564,7 @@
           hex: normalizeHex(bgHex) || "#FFFFFF",
           label: labelEl ? labelEl.textContent.trim() : "",
           hexLabel: hexEl ? hexEl.textContent.trim() : "",
+          group: groupOf(maps.bg.map, keySwatch),
           cells: cells,
         });
       });
@@ -411,6 +583,23 @@
       width = hw + cols.length * cw,
       height = hh + rows.length * rh,
       out = [];
+
+    var colGroups = cols.map(function (c) {
+        return c.group || null;
+      }),
+      rowGroupList = rows.map(function (r) {
+        return r.group || null;
+      }),
+      colStarts = colGroups.map(function (g, i) {
+        return i > 0 && g !== colGroups[i - 1];
+      }),
+      rowStarts = rowGroupList.map(function (g, i) {
+        return i === 0 ? !!g : g !== rowGroupList[i - 1] && !!g;
+      }),
+      rowRules = rowGroupList.map(function (g, i) {
+        return i > 0 && g !== rowGroupList[i - 1];
+      }),
+      hasGroups = colGroups.concat(rowGroupList).some(Boolean);
 
     out.push(
       '<svg xmlns="http://www.w3.org/2000/svg" width="' +
@@ -523,9 +712,28 @@
           (needsBorder ? ' stroke="#DDDDDD" stroke-width="1"' : "") +
           "/>"
       );
+      // A group caption takes the top of the cell, so the name and hex shift
+      // down to keep the block centred.
+      var showsGroup = rowStarts[rIdx],
+        shift = showsGroup ? 11 : 0;
+
+      if (showsGroup) {
+        out.push(
+          '<text x="12" y="' +
+            (y + 20) +
+            '" font-family="' +
+            SVG.font +
+            '" font-size="9" font-weight="900" letter-spacing="0.8" fill="' +
+            labelFill +
+            '" opacity="0.75">' +
+            escapeXml(row.group.toUpperCase()) +
+            "</text>"
+        );
+      }
+
       out.push(
         '<text x="12" y="' +
-          (y + (row.hexLabel ? rh / 2 - 2 : rh / 2 + 4)) +
+          (y + shift + (row.hexLabel ? rh / 2 - 2 : rh / 2 + 4)) +
           '" font-family="' +
           SVG.font +
           '" font-size="13" font-weight="700" fill="' +
@@ -537,7 +745,7 @@
       if (row.hexLabel) {
         out.push(
           '<text x="12" y="' +
-            (y + rh / 2 + 15) +
+            (y + shift + rh / 2 + 15) +
             '" font-family="' +
             SVG.font +
             '" font-size="11" fill="' +
@@ -654,6 +862,43 @@
       out.push("</g>");
     });
 
+    // Separator rules go last so they sit above the tiles rather than being
+    // clipped by the next cell drawn over them.
+    if (hasGroups) {
+      out.push('<g id="group-separators">');
+      colStarts.forEach(function (isStart, i) {
+        if (!isStart) return;
+        var x = hw + i * cw;
+        out.push(
+          '<line x1="' +
+            x +
+            '" y1="0" x2="' +
+            x +
+            '" y2="' +
+            height +
+            '" stroke="' +
+            GROUP_RULE +
+            '" stroke-width="4"/>'
+        );
+      });
+      rowRules.forEach(function (isStart, i) {
+        if (!isStart) return;
+        var y = hh + i * rh;
+        out.push(
+          '<line x1="0" y1="' +
+            y +
+            '" x2="' +
+            width +
+            '" y2="' +
+            y +
+            '" stroke="' +
+            GROUP_RULE +
+            '" stroke-width="4"/>'
+        );
+      });
+      out.push("</g>");
+    }
+
     out.push("</svg>");
     return out.join("\n");
   }
@@ -732,6 +977,9 @@
       if (result.skipped) {
         note += " Skipped " + result.skipped + " row(s) with no valid hex.";
       }
+      if (result.groups) {
+        note += " Separated into " + result.groups + " groups.";
+      }
       setStatus(note, false);
     };
 
@@ -793,6 +1041,13 @@
     document
       .getElementById("escg-addons__export-svg")
       .addEventListener("click", exportSvg);
+
+    // The app rebuilds the whole table on every change and fires this when
+    // it is done, so the decoration is re-applied rather than being lost.
+    if (window.jQuery) {
+      window.jQuery(document).on("escg.contrastGridUpdated", decorateGroups);
+    }
+    decorateGroups();
   }
 
   if (document.readyState === "loading") {

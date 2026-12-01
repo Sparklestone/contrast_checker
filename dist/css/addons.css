@@ -32,3 +32,26 @@
   border-left: none;
   padding-left: 0;
 }
+
+/* --- Group separators ---------------------------------------------------
+   Applied by contrast-grid-addons.js after each grid rebuild, driven by
+   "## Group" lines in the colour field. Specificity beats the table's own
+   1px transparent border without needing !important. */
+
+.es-contrast-grid__table .escg-group-col-start {
+  border-left: 4px solid #241F20;
+}
+
+.es-contrast-grid__table .escg-group-row-start {
+  border-top: 4px solid #241F20;
+}
+
+.escg-group-label {
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  margin-bottom: 4px;
+  opacity: 0.75;
+}
