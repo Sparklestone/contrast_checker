@@ -418,7 +418,7 @@
 
   function restoreGroupHeaders(inputName) {
     var el = document.getElementById("es-color-form__" + inputName + "-colors");
-    if (!el || !Object.keys(groupMemory).length) return;
+    if (!el || !Object.keys(groupMemory).length) return false;
 
     var lines = el.value.split("\n"),
       out = [],
@@ -446,6 +446,7 @@
     });
 
     if (touched) el.value = out.join("\n");
+    return touched;
   }
 
   function clearDecoration() {
@@ -514,6 +515,17 @@
     // The field is the live source of truth on every rebuild, including the
     // first one the app builds from the URL, so memory is topped up here.
     rememberGroups(false, maps);
+
+    // Sorting makes the app rewrite the field from the grid with hex and
+    // label only, dropping every "##" line. Putting them back here rather
+    // than on the sort event keeps it independent of which jQuery handler
+    // happens to be bound first.
+    if (!maps.fg.hasGroups && !maps.bg.hasGroups && Object.keys(groupMemory).length) {
+      var restored =
+        restoreGroupHeaders("foreground") | restoreGroupHeaders("background");
+      if (restored) maps = currentGroupMaps();
+    }
+
     if (!maps.fg.hasGroups && !maps.bg.hasGroups) return;
 
     var colCells = gridColumnCells(),
@@ -1185,24 +1197,6 @@
     if (window.jQuery) {
       var $doc = window.jQuery(document);
       $doc.on("escg.contrastGridUpdated", decorateGroups);
-
-      // Sorting makes the app rewrite the field with hex and label only,
-      // dropping the "##" lines. The app binds its own handler first, so by
-      // the time these run the field has already been rewritten and the
-      // headers can be put straight back.
-      $doc.on("escg.rowsSorted", function () {
-        var bg = document.getElementById("es-color-form__background-colors");
-        restoreGroupHeaders(
-          bg && COLOR_LINE_RE.test(bg.value.trim())
-            ? "background"
-            : "foreground"
-        );
-        decorateGroups();
-      });
-      $doc.on("escg.columnsSorted", function () {
-        restoreGroupHeaders("foreground");
-        decorateGroups();
-      });
     }
 
     // Typing is the authoritative signal for what the groups are, so the
