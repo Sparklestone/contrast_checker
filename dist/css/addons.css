@@ -71,13 +71,18 @@
 .escg-sep-spine {
   position: absolute;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   pointer-events: none;
   overflow: hidden;
 }
 
+/* Sticky inside the band, so on a long palette the column's group name
+   stays in view instead of sitting halfway down the table. */
 .escg-sep-spine span {
+  position: sticky;
+  top: 12px;
+  padding-top: 8px;
   writing-mode: vertical-rl;
   transform: rotate(180deg);
   font-size: 11px;
