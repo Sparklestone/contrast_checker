@@ -1016,7 +1016,7 @@
           (by + bh / 2 + 4) +
           '" font-family="' +
           SVG.font +
-          '" font-size="11" font-weight="900" letter-spacing="1" fill="#000000">' +
+          '" font-size="9" font-weight="900" letter-spacing="1.1" fill="#000000">' +
           escapeXml(row.group.toUpperCase()) +
           "</text>"
       );
@@ -1041,7 +1041,7 @@
           height / 2 +
           ') rotate(-90)" text-anchor="middle" font-family="' +
           SVG.font +
-          '" font-size="11" font-weight="900" letter-spacing="1" fill="#000000">' +
+          '" font-size="9" font-weight="900" letter-spacing="1.1" fill="#000000">' +
           escapeXml(col.group.toUpperCase()) +
           "</text>"
       );
