@@ -97,3 +97,66 @@
   color: #000000;
   white-space: nowrap;
 }
+
+/* --- Hide groups checkbox ----------------------------------------------
+   Shown only while the colour field actually has "## Group" lines. */
+
+.escg-hide-groups__label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.escg-hide-groups__input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.escg-hide-groups__box {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  border: 3px solid #241F20;
+  border-radius: 5px;
+  background: #FFFFFF;
+  position: relative;
+  transition: background 0.12s ease;
+}
+
+.escg-hide-groups__box::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 0;
+  width: 5px;
+  height: 9px;
+  border: solid #F5EFE6;
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg) scale(0);
+  transition: transform 0.12s ease;
+}
+
+.escg-hide-groups__input:checked + .escg-hide-groups__box {
+  background: #241F20;
+}
+
+.escg-hide-groups__input:checked + .escg-hide-groups__box::after {
+  transform: rotate(45deg) scale(1);
+}
+
+.escg-hide-groups__input:focus-visible + .escg-hide-groups__box {
+  outline: 3px solid #F45600;
+  outline-offset: 2px;
+}
+
+.escg-hide-groups__text {
+  font-size: 12px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #241F20;
+}

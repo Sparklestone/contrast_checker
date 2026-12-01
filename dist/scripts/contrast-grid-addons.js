@@ -449,6 +449,59 @@
     return touched;
   }
 
+  function groupsHidden() {
+    var el = document.getElementById("escg-hide-groups");
+    return !!(el && el.checked);
+  }
+
+  // The checkbox lives inside the app's own form, so it serialises into the
+  // persistent URL along with everything else and comes back on reload.
+  function updateFormUrl() {
+    if (!window.jQuery) return;
+    try {
+      window.history.pushState(
+        false,
+        false,
+        "/?" + window.jQuery(".es-color-form").serialize()
+      );
+    } catch (e) {
+      /* history is not available in some embedded contexts */
+    }
+  }
+
+  function showHideGroupsControl(show) {
+    var wrap = document.getElementById("escg-hide-groups-wrapper");
+    if (wrap) wrap.style.display = show ? "" : "none";
+  }
+
+  function injectHideGroupsControl() {
+    var content = document.querySelector(".es-color-form__content");
+    if (!content || document.getElementById("escg-hide-groups")) return;
+
+    var wrap = document.createElement("div");
+    wrap.className = "es-color-form__field-wrapper escg-hide-groups";
+    wrap.id = "escg-hide-groups-wrapper";
+    wrap.style.display = "none";
+    wrap.innerHTML =
+      '<label class="escg-hide-groups__label" for="escg-hide-groups">' +
+      '<input type="checkbox" id="escg-hide-groups" name="escg-hide-groups"' +
+      ' value="1" class="escg-hide-groups__input">' +
+      '<span class="escg-hide-groups__box" aria-hidden="true"></span>' +
+      '<span class="escg-hide-groups__text">Hide groups</span>' +
+      "</label>";
+    content.appendChild(wrap);
+
+    // The app deserialises the URL during its own init, which may already
+    // have run, so the state is read here rather than relying on that.
+    var input = document.getElementById("escg-hide-groups");
+    if (/[?&]escg-hide-groups=1(&|$)/.test(location.search)) input.checked = true;
+
+    input.addEventListener("change", function () {
+      decorateGroups();
+      updateFormUrl();
+    });
+  }
+
   function clearDecoration() {
     var table = document.querySelector(".es-contrast-grid__table"),
       inner = document.querySelector(".es-contrast-grid__inner");
@@ -526,7 +579,13 @@
       if (restored) maps = currentGroupMaps();
     }
 
-    if (!maps.fg.hasGroups && !maps.bg.hasGroups) return;
+    var hasGroups = maps.fg.hasGroups || maps.bg.hasGroups;
+    showHideGroupsControl(hasGroups);
+    if (!hasGroups) return;
+
+    // Hiding happens after the restore above, so grouping is not lost by
+    // sorting while it is switched off.
+    if (groupsHidden()) return;
 
     var colCells = gridColumnCells(),
       rows = gridRows();
@@ -624,6 +683,7 @@
   function readGrid() {
     var columns = [],
       rows = [],
+      hidden = groupsHidden(),
       maps = currentGroupMaps();
 
     document
@@ -644,7 +704,7 @@
           hex: normalizeHex(hex) || "#000000",
           label: labelEl ? labelEl.textContent.trim() : "",
           hexLabel: hexEl ? hexEl.textContent.trim() : "",
-          group: groupOf(maps.fg.map, swatch),
+          group: hidden ? null : groupOf(maps.fg.map, swatch),
         });
       });
 
@@ -701,7 +761,7 @@
           hex: normalizeHex(bgHex) || "#FFFFFF",
           label: labelEl ? labelEl.textContent.trim() : "",
           hexLabel: hexEl ? hexEl.textContent.trim() : "",
-          group: groupOf(maps.bg.map, keySwatch),
+          group: hidden ? null : groupOf(maps.bg.map, keySwatch),
           cells: cells,
         });
       });
@@ -1210,6 +1270,8 @@
           });
       }
     );
+
+    injectHideGroupsControl();
 
     var spineTimer = null;
     window.addEventListener("resize", function () {
