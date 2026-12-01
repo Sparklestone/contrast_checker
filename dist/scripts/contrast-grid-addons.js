@@ -399,9 +399,15 @@
   // Remembering hex -> group lets the headers be put back afterwards.
   var groupMemory = Object.create(null);
 
-  function rememberGroups() {
-    var maps = currentGroupMaps();
-    groupMemory = Object.create(null);
+  // replace: the user typed, so the field is authoritative and clearing the
+  // headers must clear the memory too. Otherwise merge, because the app
+  // fills the field programmatically (from the URL, or after a sort) and
+  // those passes must never look like a deliberate removal.
+  function rememberGroups(replace, maps) {
+    maps = maps || currentGroupMaps();
+    var found = maps.fg.hasGroups || maps.bg.hasGroups;
+    if (replace) groupMemory = Object.create(null);
+    if (!found) return;
     [maps.fg, maps.bg].forEach(function (m) {
       if (!m.hasGroups) return;
       Object.keys(m.map).forEach(function (h) {
@@ -505,6 +511,9 @@
     clearDecoration();
 
     var maps = currentGroupMaps();
+    // The field is the live source of truth on every rebuild, including the
+    // first one the app builds from the URL, so memory is topped up here.
+    rememberGroups(false, maps);
     if (!maps.fg.hasGroups && !maps.bg.hasGroups) return;
 
     var colCells = gridColumnCells(),
@@ -1083,7 +1092,7 @@
       textarea.value = result.lines.join("\n");
 
       // typeWatch listens on keydown; this makes the grid redraw.
-      rememberGroups();
+      rememberGroups(true);
       if (window.jQuery) {
         window.jQuery(textarea).trigger("keydown");
       } else {
@@ -1201,7 +1210,10 @@
     ["es-color-form__foreground-colors", "es-color-form__background-colors"].forEach(
       function (id) {
         var el = document.getElementById(id);
-        if (el) el.addEventListener("input", rememberGroups);
+        if (el)
+          el.addEventListener("input", function () {
+            rememberGroups(true);
+          });
       }
     );
 
@@ -1211,7 +1223,6 @@
       spineTimer = setTimeout(positionSpines, 120);
     });
 
-    rememberGroups();
     decorateGroups();
   }
 
